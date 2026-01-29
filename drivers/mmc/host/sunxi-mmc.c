@@ -1363,6 +1363,21 @@ error_disable_mmc:
 	return ret;
 }
 
+static bool sunxi_mmc_is_avaota_a1_emmc(struct platform_device *pdev)
+{
+	struct resource *res;
+
+	if (!of_machine_is_compatible("yuzukihd,avaota-a1"))
+		return false;
+
+	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+	if (!res)
+		return false;
+
+	/* eMMC controller is at 0x4022000 on this board */
+	return res->start == 0x04022000;
+}
+
 static int sunxi_mmc_probe(struct platform_device *pdev)
 {
 	struct sunxi_mmc_host *host;
@@ -1456,6 +1471,16 @@ static int sunxi_mmc_probe(struct platform_device *pdev)
 
 	/* TODO: This driver doesn't support HS400 mode yet */
 	mmc->caps2 &= ~MMC_CAP2_HS400;
+
+	/*
+	 * Avaota A1 eMMC shows data errors at higher speeds. Force a
+	 * conservative mode without relying on DT changes.
+	 */
+	if (sunxi_mmc_is_avaota_a1_emmc(pdev)) {
+		dev_warn(&pdev->dev, "Avaota A1 eMMC workaround: force 25MHz, disable HS200/DDR, allow boot partitions\n");
+		mmc->f_max = min_t(u32, mmc->f_max, 25000000);
+		mmc->caps &= ~(MMC_CAP_UHS | MMC_CAP_1_8V_DDR | MMC_CAP_3_3V_DDR);
+	}
 
 	ret = sunxi_mmc_init_host(host);
 	if (ret)

@@ -15,6 +15,9 @@
 		ethernet0 = &gmac0;
 		ethernet1 = &gmac1;
 		serial0 = &uart0;
+		mmc0 = &mmc0;
+		mmc1 = &mmc1;
+		mmc2 = &mmc2;
 	};
 
 	chosen {
@@ -62,6 +65,27 @@
 		gpio = <&pio 8 12 GPIO_ACTIVE_HIGH>;	/* PI12 */
 		enable-active-high;
 	};
+
+	wlan: wifi {
+		compatible = "allwinner,sunxi-wlan";
+		wlan_busnum = <1>;
+		mmc-host = <&mmc1>;
+		aic,sdio-clock = <25000000>;
+		aic,sdio-phase = <0x0>;
+		wlan_regon = <&pio 6 13 GPIO_ACTIVE_HIGH>; /* PG13 */
+		wlan_hostwake = <&pio 6 14 GPIO_ACTIVE_HIGH>; /* PG14 */
+		wakeup-source;
+	};
+
+	btlpm: bluetooth-sleep {
+		compatible = "allwinner,sunxi-btlpm";
+		uart_index = <1>;
+		bt_wake = <&pio 6 11 GPIO_ACTIVE_HIGH>; /* PG11 */
+		bt_hostwake = <&pio 6 10 GPIO_ACTIVE_HIGH>; /* PG10 */
+		wakeup-source;
+		status = "okay";
+	};
+
 };
 
 &ehci0 {
@@ -126,7 +150,27 @@
 	status = "okay";
 };
 
+&mmc1 {
+	bus-width = <4>;
+	vmmc-supply = <&reg_aldo3>;
+	vqmmc-supply = <&reg_bldo1>;
+	no-mmc;
+	no-sd;
+	cap-sd-highspeed;
+	sd-uhs-sdr25;
+	sd-uhs-sdr50;
+	sd-uhs-ddr50;
+	sd-uhs-sdr104;
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	non-removable;
+	max-frequency = <50000000>;
+	status = "okay";
+};
+
 &mmc2 {
+    compatible = "allwinner,sun55i-a523-emmc",
+                 "allwinner,sun50i-a100-emmc";
 	bus-width = <8>;
 	cap-mmc-hw-reset;
 	mmc-ddr-1_8v;
