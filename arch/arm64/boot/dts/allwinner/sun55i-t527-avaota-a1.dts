@@ -15,6 +15,7 @@
 		ethernet0 = &gmac0;
 		ethernet1 = &gmac1;
 		serial0 = &uart0;
+		serial1 = &uart1;
 		mmc0 = &mmc0;
 		mmc1 = &mmc1;
 		mmc2 = &mmc2;
@@ -66,15 +67,37 @@
 		enable-active-high;
 	};
 
-	wlan: wifi {
-		compatible = "allwinner,sunxi-wlan";
-		wlan_busnum = <1>;
-		mmc-host = <&mmc1>;
-		aic,sdio-clock = <25000000>;
-		aic,sdio-phase = <0x0>;
-		wlan_regon = <&pio 6 13 GPIO_ACTIVE_HIGH>; /* PG13 */
-		wlan_hostwake = <&pio 6 14 GPIO_ACTIVE_HIGH>; /* PG14 */
-		wakeup-source;
+	rfkill: rfkill {
+		compatible = "allwinner,sunxi-rfkill";
+		chip_en;
+		power_en;
+		pinctrl-0;
+		pinctrl-names;
+		status = "okay";
+
+		/* wlan session */
+		wlan {
+			compatible    = "allwinner,sunxi-wlan";
+			clocks;
+			clock-names;
+			wlan_power    = "axp2202-aldo3", "axp2202-bldo1"; /* vcc-pl/vcc-pg/vcc-pm */
+			wlan_power_vol= <3300000>, <1800000>;
+			wlan_busnum   = <0x1>;
+			mmc-host      = <&mmc1>;
+			wlan_regon    = <&pio 6 13 GPIO_ACTIVE_HIGH>; /* PG13 */
+			wlan_hostwake = <&pio 6 14 GPIO_ACTIVE_HIGH>; /* PG14 */
+			wakeup-source;
+		};
+
+		/* bt session */
+		bt {
+			compatible    = "allwinner,sunxi-bt";
+			clocks;
+			clock-names;
+			bt_power      = "axp2202-aldo3", "axp2202-bldo1"; /* vcc-pl/vcc-pg/vcc-pm */
+			bt_power_vol  = <3300000>, <1800000>;
+			bt_rst_n      = <&pio 6 12 GPIO_ACTIVE_LOW>; /* PG12 */
+		};
 	};
 
 	btlpm: bluetooth-sleep {
@@ -85,7 +108,6 @@
 		wakeup-source;
 		status = "okay";
 	};
-
 };
 
 &ehci0 {
@@ -156,15 +178,11 @@
 	vqmmc-supply = <&reg_bldo1>;
 	no-mmc;
 	no-sd;
-	cap-sd-highspeed;
-	sd-uhs-sdr25;
-	sd-uhs-sdr50;
-	sd-uhs-ddr50;
-	sd-uhs-sdr104;
+	/* SDIO only; keep conservative timing for Wi-Fi stability */
+	max-frequency = <25000000>;
 	cap-sdio-irq;
 	keep-power-in-suspend;
 	non-removable;
-	max-frequency = <50000000>;
 	status = "okay";
 };
 
@@ -200,6 +218,14 @@
 	vcc-pi-supply = <&reg_dcdc4>;
 	vcc-pj-supply = <&reg_dcdc4>;
 	vcc-pk-supply = <&reg_bldo3>;
+
+	bt_reset_hog {
+		gpio-hog;
+		line-name = "bt-reset-n";
+		gpios = <6 12 GPIO_ACTIVE_HIGH>; /* PG12, BT_RST_N (active low) */
+		output-high;
+	};
+
 };
 
 &r_i2c0 {
@@ -286,6 +312,7 @@
 			};
 
 			reg_bldo1: bldo1 {
+				regulator-always-on;
 				regulator-min-microvolt = <1800000>;
 				regulator-max-microvolt = <1800000>;
 				regulator-name = "vcc-pg-wifi-lvds";
@@ -409,6 +436,13 @@
 &uart0 {
 	pinctrl-names = "default";
 	pinctrl-0 = <&uart0_pb_pins>;
+	status = "okay";
+};
+
+&uart1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart1_pins &uart1_rts_cts_pins>;
+	uart-has-rtscts;
 	status = "okay";
 };
 

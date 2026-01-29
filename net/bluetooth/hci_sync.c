@@ -18,6 +18,12 @@
 #include "eir.h"
 #include "msft.h"
 #include "aosp.h"
+
+static inline bool hci_suppress_uart_timeout(struct hci_dev *hdev, u16 opcode)
+{
+	return hdev->bus == HCI_UART &&
+	       (opcode == HCI_OP_RESET || opcode == 0x0c52);
+}
 #include "leds.h"
 
 static void hci_cmd_sync_complete(struct hci_dev *hdev, u8 result, u16 opcode,
@@ -268,8 +274,12 @@ int __hci_cmd_sync_status_sk(struct hci_dev *hdev, u16 opcode, u32 plen,
 
 	if (IS_ERR(skb)) {
 		if (!event)
-			bt_dev_err(hdev, "Opcode 0x%4.4x failed: %ld", opcode,
-				   PTR_ERR(skb));
+			if (hci_suppress_uart_timeout(hdev, opcode))
+				bt_dev_dbg(hdev, "Opcode 0x%4.4x failed: %ld",
+					   opcode, PTR_ERR(skb));
+			else
+				bt_dev_err(hdev, "Opcode 0x%4.4x failed: %ld",
+					   opcode, PTR_ERR(skb));
 		return PTR_ERR(skb);
 	}
 

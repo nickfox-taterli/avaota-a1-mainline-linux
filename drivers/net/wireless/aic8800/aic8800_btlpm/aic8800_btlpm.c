@@ -11,7 +11,7 @@
  *
  */
 
-#define DEBUG
+#undef DEBUG
 
 #include <linux/module.h>
 #include <linux/errno.h>
@@ -48,7 +48,7 @@
 /*
  * #define BT_SLEEP_DBG
  */
-#define BT_SLEEP_DBG
+#undef BT_SLEEP_DBG
 #undef BT_DBG
 #undef BT_ERR
 #ifdef BT_SLEEP_DBG

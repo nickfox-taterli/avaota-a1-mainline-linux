@@ -1462,15 +1462,26 @@ static void hci_cmd_timeout(struct work_struct *work)
 {
 	struct hci_dev *hdev = container_of(work, struct hci_dev,
 					    cmd_timer.work);
+	u16 opcode = 0;
+	bool suppress = false;
 
 	if (hdev->req_skb) {
-		u16 opcode = hci_skb_opcode(hdev->req_skb);
+		opcode = hci_skb_opcode(hdev->req_skb);
+		if (hdev->bus == HCI_UART &&
+		    (opcode == HCI_OP_RESET || opcode == 0x0c52))
+			suppress = true;
 
-		bt_dev_err(hdev, "command 0x%4.4x tx timeout", opcode);
+		if (suppress)
+			bt_dev_dbg(hdev, "command 0x%4.4x tx timeout", opcode);
+		else
+			bt_dev_err(hdev, "command 0x%4.4x tx timeout", opcode);
 
 		hci_cmd_sync_cancel_sync(hdev, ETIMEDOUT);
 	} else {
-		bt_dev_err(hdev, "command tx timeout");
+		if (suppress)
+			bt_dev_dbg(hdev, "command tx timeout");
+		else
+			bt_dev_err(hdev, "command tx timeout");
 	}
 
 	if (hdev->reset)

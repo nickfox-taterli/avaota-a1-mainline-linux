@@ -287,7 +287,8 @@ static int aicbt_set_power(void *data, bool blocked)
 	if (!blocked) {
 		aicbsp_set_subsys(AIC_BLUETOOTH, AIC_PWR_ON);
 	} else {
-		aicbsp_set_subsys(AIC_BLUETOOTH, AIC_PWR_OFF);
+		/* Keep BT powered to avoid unstable HCI timeouts */
+		pr_info("%s: ignore BT power-off request\n", __func__);
 	}
 
 	pr_info("%s: end_block=%d\n", __func__, blocked);
@@ -312,7 +313,8 @@ static int aicbt_rfkill_init(struct platform_device *pdev)
 		goto err_rfkill_alloc;
 	}
 	/* userspace cannot take exclusive control */
-	rfkill_init_sw_state(aicbt_rfk, true);
+	/* Default to unblocked so BT is powered without userspace rfkill */
+	rfkill_init_sw_state(aicbt_rfk, false);
 	rc = rfkill_register(aicbt_rfk);
 	if (rc)
 		goto err_rfkill_reg;

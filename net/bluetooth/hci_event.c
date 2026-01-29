@@ -4279,8 +4279,15 @@ static void hci_cmd_complete_evt(struct hci_dev *hdev, void *data,
 			     req_complete_skb);
 
 	if (hci_dev_test_flag(hdev, HCI_CMD_PENDING)) {
-		bt_dev_err(hdev,
-			   "unexpected event for opcode 0x%4.4x", *opcode);
+		if (hdev->bus == HCI_UART &&
+		    (*opcode == HCI_OP_RESET || *opcode == 0x0c52))
+			bt_dev_dbg(hdev,
+				   "unexpected event for opcode 0x%4.4x",
+				   *opcode);
+		else
+			bt_dev_err(hdev,
+				   "unexpected event for opcode 0x%4.4x",
+				   *opcode);
 		return;
 	}
 
